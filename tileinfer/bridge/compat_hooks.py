@@ -98,6 +98,37 @@ HOOKS: Dict[str, CompatHook] = {
         evidence="docs/notes/muse-glimmer-v3-validation-20261117.md",
         notes="Model-side fix, not a runtime hook; recorded so the workaround is not forgotten.",
     ),
+    "deepgemm_dense_decode": CompatHook(
+        name="deepgemm_dense_decode",
+        kind="monkeypatch",
+        target="vllm.model_executor.layers.linear.RowParallelLinear.forward",
+        installer="tileinfer.bridge.deepgemm_dense:install",
+        disable_env="TILEINFER_DISABLE_DEEPGEMM_DENSE",
+        delete_when=(
+            "vendor ACLNN matches DeepGEMM bf16_gemm_nt at M<=16 on Ascend 950, or the "
+            "candidate is rejected by the end-to-end A/B"
+        ),
+        evidence="docs/notes/deepseek-kernel-results-qwen36.md",
+    ),
+    "megagdn_staged": CompatHook(
+        name="megagdn_staged",
+        kind="monkeypatch",
+        target="vllm_ascend.ops.triton.fla.chunk.chunk_gated_delta_rule (AscendC GDN prefill)",
+        installer="tileinfer.bridge.megagdn_staged:install",
+        disable_env="TILEINFER_DISABLE_MEGAGDN_STAGED",
+        delete_when=(
+            "vendor AscendC GDN prefill matches PTO at C=128 on Ascend 950, or the "
+            "candidate is rejected by the end-to-end A/B"
+        ),
+        evidence="docs/notes/megagdn-qwen36.md",
+        notes=(
+            "Candidate, not a default.  Replaces the whole GDN prefill call with the "
+            "6-stage PTO pipeline (C=128); non-zero initial state (chunked prefill / prefix "
+            "cache) now stays on PTO.  Correct (8K teacher-forced mean|dlogp| 0.0008) and "
+            "same-card non-repetitive-prompt A/B wins 2.1-3.7% prefill TTFT at 2K/4K/8K; "
+            "1K is length-gated to vendor.  KKT is the remaining kernel gap (~0.8% of e2e)."
+        ),
+    ),
 }
 
 _INSTALLED: Dict[str, InstallResult] = {}

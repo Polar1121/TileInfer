@@ -37,8 +37,8 @@ def _vendor_env() -> Environment:
     )
 
 
-def test_nine_capabilities_and_their_order_is_stable() -> None:
-    assert len(CAPABILITIES) == 9
+def test_ten_capabilities_and_their_order_is_stable() -> None:
+    assert len(CAPABILITIES) == 10
     assert CAPABILITIES[0] is Capability.ATTENTION_FULL
     assert CAPABILITIES[1] is Capability.ATTENTION_SLIDING
     assert [c.value for c in CAPABILITIES] == [
@@ -51,6 +51,7 @@ def test_nine_capabilities_and_their_order_is_stable() -> None:
         "sampling.topk",
         "state.linear",
         "quant.verify",
+        "linear.gemm",
     ]
 
 
@@ -89,7 +90,7 @@ def test_qwen36_declaration_matches_the_checkpoint_facts() -> None:
     assert m.attention.num_heads == 16 and m.attention.num_kv_heads == 2
     assert m.linear is not None and m.linear.num_v_heads == 32
     assert m.moe is not None and m.moe.num_experts == 256 and m.moe.top_k == 8
-    assert len(m.required_capabilities) == 8
+    assert len(m.required_capabilities) == 9
     assert m.benchmark["first_token"] == "Here"
 
 
@@ -159,7 +160,7 @@ def test_decision_with_vendor_selects_every_capability_and_reports_no_gap() -> N
     plan, report = decide(QWEN3_6, _vendor_env(), policy="vendor_first")
     assert report.servable is True
     assert report.gaps == []
-    assert len(plan.selections) == 8
+    assert len(plan.selections) == 9
     assert {s.capability for s in plan.selections} == set(QWEN3_6.required_capabilities)
     assert all(s.source == "vendor" for s in plan.selections)
     assert plan.access_points == ["plugin_entry", "attn_select", "method_wrap", "graph_hook"]
@@ -170,7 +171,7 @@ def test_decision_without_vendor_is_not_servable_and_names_every_gap() -> None:
     env = Environment(vllm="0.23.0", vllm_ascend=None, python="3.12.14", has_vendor=False)
     plan, report = decide(QWEN3_6, env)
     assert report.servable is False
-    assert len(report.gaps) == 8
+    assert len(report.gaps) == 9
     assert all(g.required for g in report.gaps)
     assert plan.selections == []
 

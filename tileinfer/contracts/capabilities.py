@@ -34,6 +34,10 @@ class Capability(str, Enum):
     SAMPLING_TOPK = "sampling.topk"
     STATE_LINEAR = "state.linear"
     QUANT_VERIFY = "quant.verify"
+    #: Dense linear-layer GEMM.  The vendor serves this correctly; the capability exists
+    #: only so a *candidate* provider (DeepGEMM small-M decode) can be selected through an
+    #: explicit bring-up.  It must never become a default selection.
+    LINEAR_GEMM = "linear.gemm"
 
 
 #: Stable iteration order; used by the plan writer so two runs produce identical files.
@@ -47,6 +51,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability.SAMPLING_TOPK,
     Capability.STATE_LINEAR,
     Capability.QUANT_VERIFY,
+    Capability.LINEAR_GEMM,
 )
 
 #: Closed vocabulary for ``ProviderSpec.parallel``.  ``single`` means every parallel axis is

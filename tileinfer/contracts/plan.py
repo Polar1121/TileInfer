@@ -93,14 +93,21 @@ class VersionTriangle:
     vllm_ascend: str
     python: str
     torch: str = ""
+    #: Optional toolchain versions the plan's kernels were validated against (CANN and the
+    #: DeepSeek kernel/communication libraries).  Empty by default and omitted from
+    #: ``as_dict`` so plans built without a kernel toolchain keep their plan id.
+    toolchain: Mapping[str, str] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, Any]:
-        return {
+        data: Dict[str, Any] = {
             "vllm": self.vllm,
             "vllm_ascend": self.vllm_ascend,
             "python": self.python,
             "torch": self.torch,
         }
+        if self.toolchain:
+            data["toolchain"] = dict(sorted(self.toolchain.items()))
+        return data
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "VersionTriangle":
@@ -109,6 +116,7 @@ class VersionTriangle:
             vllm_ascend=str(data["vllm_ascend"]),
             python=str(data["python"]),
             torch=str(data.get("torch", "")),
+            toolchain={str(k): str(v) for k, v in (data.get("toolchain") or {}).items()},
         )
 
 

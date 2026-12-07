@@ -2,7 +2,8 @@
 
 Numbers below are *model facts*, copied from the checkpoint's ``config.json`` (40 layers =
 30 GDN linear-attention + 10 full-attention, 16 Q / 2 KV heads at head_dim 256, 256 experts
-top-8, GDN 16 K / 32 V heads at 128/128, conv width 4, bf16, no quantization).  They are
+top-8 plus one 512-wide shared expert, GDN 16 K / 32 V heads at 128/128, conv width 4, bf16,
+no quantization).  They are
 code, not a data copy: the decision layer must be able to answer "what does this model
 need?" before the 67 GB of weights exist.
 
@@ -46,7 +47,16 @@ QWEN3_6 = ModelManifest(
         conv_kernel_dim=4,
         state_dtype="float32",
     ),
-    moe=MoESpec(num_experts=256, top_k=8, intermediate_size=512, shared_experts=0),
+    moe=MoESpec(
+        num_experts=256,
+        top_k=8,
+        intermediate_size=512,
+        # The checkpoint carries mlp.shared_expert.{gate,up,down}_proj and
+        # mlp.shared_expert_gate on every layer (164 tensors); config.json's
+        # shared_expert_intermediate_size=512 is a real shared MLP, not padding.
+        shared_experts=1,
+        shared_intermediate_size=512,
+    ),
     quantization="none",
     kv={
         "hybrid": True,
@@ -67,6 +77,10 @@ QWEN3_6 = ModelManifest(
             Capability.SAMPLING_TOPK,
             Capability.STATE_LINEAR,
             Capability.QUANT_VERIFY,
+            # The vendor serves dense linear layers correctly (vllm_ascend.linear_gemm).
+            # Declared so the DeepGEMM small-M decode candidate can be selected by an
+            # explicit bring-up; never a default.
+            Capability.LINEAR_GEMM,
         )
     ),
     benchmark={

@@ -3,18 +3,19 @@
 本文描述**当前**目录与职责边界。设计动机见 [architecture](architecture.md)；每个模型的
 支持状态见 [status](status.md)；扩展方式见 [extending](extending.md)。
 
-## 1. 两个发行版
+## 1. 三个发行版
 
 | 发行版 | 内容 | 谁会装 |
 |---|---|---|
 | `tileinfer`（生产） | 声明、决策、provider registry、bridge（注册/启动/接入点）、CLI、观测 | 部署 vLLM + vllm-ascend 的机器 |
 | `tileinfer-research`（可选） | 注意力 SDK、Ascend 内核、DeepSeek-V4.1、serving/参考实现 | 研发、基准、历史 A/B |
+| `megagdn-pto`（可选） | vendored MegaGDN PTO GDN prefill 内核与 vLLM patch | 需要 GDN prefill 候选的研发/基准 |
 
-两者共享 `tileinfer` 包名，但**文件集合不相交**：
+前两者共享 `tileinfer` 包名，但**文件集合不相交**：
 
 - research 不提供 `tileinfer/__init__.py`、`tileinfer/models/__init__.py`、
   `tileinfer/providers/__init__.py`；卸载 research 不会删除生产文件。
-- 生产包**不扫描** `research/`，也不读任何指向外部检出目录的环境变量；安装时两个 wheel
+- 生产包**不扫描** `research/`，也不读任何指向外部检出目录的环境变量；安装时生产与 research 两个 wheel
   的文件落在同一个 `tileinfer/` 目录，未安装 research 时无任何影响。
 - 拆分前的旧 provider 路径不保留 shim：旧 plan 仍可读取，但必须用 `tileinfer plan build`
   重新生成后才能安装。
@@ -23,12 +24,25 @@
 - 生产代码不得 import research 模块（`tests/test_layer_deps.py` 里有一条 AST 守卫）；
   需要共享的实现放在生产包内，例如 A/B 开关在 `tileinfer/providers/flags.py`。
 
+`vendor/megagdn-pto/` 是上游 `megagdn-pto` 在 commit `bd0c112` 的固化副本，
+不进入生产 wheel，也不被 `tileinfer` 自动 import。需要 GDN 候选时显式安装：
+
+```bash
+python -m pip install -e vendor/megagdn-pto
+```
+
+bridge 从已安装的 `megagdn_pto/vllm_patch` 定位 patch；开发时可设置
+`TILEINFER_MEGAGDN_PATCH_DIR` 覆盖。`TRI_INV_DOUBLING_BLOCK=16`、block_dim、stream、
+长度门控等本地修改记录在 `vendor/megagdn-pto/NOTICE.md`。上游在该 commit 没有
+LICENSE 文件，分发前需确认授权。
+
 打包校验：
 
 ```bash
 python -m pip wheel --no-deps -w /tmp/wheels .
 python -m pip wheel --no-deps -w /tmp/wheels ./research
-# 两个 wheel 的 namelist 交集必须为空
+python -m pip wheel --no-deps -w /tmp/wheels ./vendor/megagdn-pto
+# tileinfer 与 research 的 namelist 交集必须为空；megagdn-pto 是独立包名
 ```
 
 ## 2. 生产包

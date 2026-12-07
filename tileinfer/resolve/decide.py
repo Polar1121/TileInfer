@@ -439,6 +439,7 @@ def decide(
             vllm_ascend=env.vllm_ascend or "missing",
             python=env.python,
             torch=env.torch or "",
+            toolchain=dict(env.toolchain),
         ),
         selections=selections,
         access_points=access,

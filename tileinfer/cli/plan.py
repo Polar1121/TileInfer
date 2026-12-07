@@ -69,6 +69,10 @@ def verify(args: argparse.Namespace) -> int:
         "python": plan.versions.python,
     }
     mismatches = {k: (want[k], live[k]) for k in want if want[k] != live[k]}
+    for key, value in plan.versions.toolchain.items():
+        live_value = env.toolchain.get(key, "missing")
+        if live_value != value:
+            mismatches[f"toolchain.{key}"] = (value, live_value)
     if mismatches:
         print("VERSION MISMATCH (plan -> live):", json.dumps(mismatches, ensure_ascii=False))
         return 1

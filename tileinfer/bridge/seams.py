@@ -26,6 +26,7 @@ The six mechanisms and where each lives:
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 from typing import Any, Dict, Iterable, List, Optional, Tuple
@@ -319,14 +320,22 @@ def install_impl_table(plan: Any, *, allow_unservable: bool = False) -> SeamResu
     The plan is authoritative: no plan, no ``impl_table`` access point, or no non-vendor
     selection means no operator write.  The v2 ``install_ops`` table is deliberately not
     imported; its implementations now live under ``tileinfer.providers``.
+
+    An unservable plan (a candidate bring-up) is refused unless the process explicitly
+    opts in with ``TILEINFER_BRINGUP=1``.  The opt-in is per process and never changes a
+    normal deployment: without it the fail-closed refusal below is unchanged.
     """
     if plan is None:
         return SeamResult("impl_table", False, "no plan")
     try:
         from .impl_table import install as install_providers
 
+        if not allow_unservable:
+            allow_unservable = os.environ.get(
+                "TILEINFER_BRINGUP", ""
+            ).strip().lower() in {"1", "true", "yes", "on"}
         report = install_providers(plan, allow_unservable=allow_unservable)
-    except Exception as exc:  # noqa: BLE001 - a failed provider must not aborts the bridge
+    except Exception as exc:  # noqa: BLE001 - a failed provider must not abort the bridge
         return SeamResult(
             "impl_table", False, f"provider table failed: {type(exc).__name__}: {exc}"
         )

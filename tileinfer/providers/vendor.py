@@ -125,6 +125,17 @@ VENDOR_PROVIDERS: Dict[Capability, ProviderSpec] = {
         evidence="baseline",
         delete_when="never - this is the baseline",
     ),
+    Capability.LINEAR_GEMM: ProviderSpec(
+        capability=Capability.LINEAR_GEMM,
+        name="vllm_ascend.linear_gemm",
+        impl="vllm.model_executor.layers.utils.default_unquantized_gemm",
+        source="vendor",
+        graphable=True,
+        parallel=_VENDOR_PARALLEL,
+        measured_ratio=1.0,
+        evidence="baseline: unquantized dense linear layers run through ACLNN via F.linear",
+        delete_when="never - this is the baseline",
+    ),
 }
 
 __all__ = ["VENDOR_PROVIDERS"]

@@ -61,6 +61,72 @@ def _env_int(name: str, default: int = 1) -> int:
         return default
 
 
+def _cann_version() -> Optional[str]:
+    """Read the CANN toolkit version as data, without importing the vendor package."""
+    root = os.environ.get("ASCEND_HOME_PATH") or os.environ.get("ASCEND_TOOLKIT_HOME")
+    if not root:
+        return None
+    candidates = (
+        os.path.join(root, "x86_64-linux", "ascend_toolkit_install.info"),
+        os.path.join(root, "aarch64-linux", "ascend_toolkit_install.info"),
+        os.path.join(root, "ascend_toolkit_install.info"),
+    )
+    for path in candidates:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("version="):
+                        return line.split("=", 1)[1].strip()
+        except Exception:
+            continue
+    return None
+
+
+def _module_version(name: str) -> Optional[str]:
+    """Version of ``name`` from import metadata, falling back to its ``__init__`` literal.
+
+    The fallback matters for a PYTHONPATH overlay of a freshly built kernel library: the
+    built tree has no dist-info, so ``importlib.metadata`` would report a stale install.
+    """
+    version = _version(name)
+    if version:
+        return version
+    try:
+        spec = importlib.util.find_spec(name)
+        if spec is None or not spec.origin:
+            return None
+        init = os.path.join(os.path.dirname(spec.origin), "__init__.py")
+        with open(init, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("__version__"):
+                    return line.split("=", 1)[1].strip().strip("'\"")
+    except Exception:
+        return None
+    return None
+
+
+def _toolchain() -> Dict[str, str]:
+    """CANN plus the optional DeepSeek kernel/communication libraries that are present.
+
+    Only present entries are recorded: a deployment that does not use the DeepSeek stack
+    keeps an empty toolchain and therefore an unchanged plan id.
+    """
+    out: Dict[str, str] = {}
+    cann = _cann_version()
+    if cann:
+        out["cann"] = cann
+    for module, key in (
+        ("deep_gemm", "deep_gemm"),
+        ("deep_ep", "deep_ep"),
+        ("flash_mla", "flash_mla"),
+        ("deep_select", "deep_select"),
+    ):
+        version = _module_version(module)
+        if version:
+            out[key] = version
+    return out
+
+
 @dataclass
 class Environment:
     """The facts the decision is allowed to see.
@@ -83,6 +149,7 @@ class Environment:
     ep_size: int = 1
     dp_size: int = 1
     pp_size: int = 1
+    toolchain: Dict[str, str] = field(default_factory=dict)
     notes: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -120,6 +187,7 @@ class Environment:
             "dp_size": self.dp_size,
             "pp_size": self.pp_size,
             "parallel_axes": list(self.parallel_axes()),
+            "toolchain": dict(self.toolchain),
             "notes": dict(self.notes),
         }
 
@@ -148,6 +216,7 @@ def probe(
         device_type=_device_type(),
         has_vendor=_module_present("vllm_ascend"),
         has_tileinfer=_module_present("tileinfer"),
+        toolchain=_toolchain(),
         **sizes,
     )
     env.notes["parallel_source"] = "cli/env" if any(v > 1 for v in sizes.values()) else "single"

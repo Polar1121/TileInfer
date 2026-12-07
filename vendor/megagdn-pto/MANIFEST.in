@@ -1,0 +1,3 @@
+recursive-include megagdn_pto/kernels *.cpp *.h
+recursive-include megagdn_pto/third_party *
+recursive-include megagdn_pto/vllm_patch *.py

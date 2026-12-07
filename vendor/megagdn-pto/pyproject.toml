@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "megagdn-pto"
+version = "0.1.1"
+description = "Vendored MegaGDN PTO kernels for GDN prefill (optional TileInfer candidate)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "numpy",
+    "einops",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["megagdn_pto*"]
+
+[tool.setuptools.package-data]
+"megagdn_pto" = [
+    "kernels/pto/*.cpp",
+    "kernels/pto/include/*.h",
+    "vllm_patch/*.py",
+]

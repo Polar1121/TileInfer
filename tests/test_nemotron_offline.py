@@ -89,8 +89,10 @@ def test_moe_with_shared_expert_requires_a_shared_width() -> None:
         MoESpec(num_experts=8, top_k=1, shared_experts=1).validate()
 
 
-def test_qwen_moe_does_not_gain_the_shared_width_key() -> None:
-    assert "shared_intermediate_size" not in QWEN3_6.as_dict()["moe"]
+def test_qwen_moe_records_the_shared_expert_width() -> None:
+    moe = QWEN3_6.as_dict()["moe"]
+    assert moe["shared_experts"] == 1
+    assert moe["shared_intermediate_size"] == 512
 
 
 def test_manifest_rejects_recurrent_mixer_without_state_linear() -> None:

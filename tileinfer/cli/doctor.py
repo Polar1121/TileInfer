@@ -118,8 +118,13 @@ def _check_versions(report: Report) -> None:
     try:
         from ..resolve.probe import probe as probe_environment
 
-        device = probe_environment().device_type or "unknown"
+        env = probe_environment()
+        device = env.device_type or "unknown"
         report.add("device_type", PASS if device in {"A2", "A3", "A5"} else FAIL, str(device))
+        # Optional kernel/communication toolchain: report what is present, never fail a
+        # deployment that does not use it.
+        for name, value in sorted(env.toolchain.items()):
+            report.add(f"toolchain.{name}", PASS, value)
     except Exception as exc:
         report.add("device_type", FAIL, f"cannot probe the device type: {exc}")
 

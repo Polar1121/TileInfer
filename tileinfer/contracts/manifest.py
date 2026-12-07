@@ -200,8 +200,8 @@ class MoESpec:
             "intermediate_size": self.intermediate_size,
             "shared_experts": self.shared_experts,
         }
-        # Qwen's shared_experts=0 keeps the old byte-identical shape; Nemotron records the
-        # 3712-wide shared MLP that the checkpoint actually contains.
+        # Omit the width when no shared expert is declared so plans for such models keep
+        # their byte-identical shape; Nemotron and Qwen3.6 record the width they carry.
         if self.shared_intermediate_size:
             data["shared_intermediate_size"] = self.shared_intermediate_size
         return data

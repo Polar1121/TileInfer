@@ -16,6 +16,8 @@ The implementations are pure torch and import no engine symbol.  Installation is
 from __future__ import annotations
 
 from ..contracts.capabilities import Capability, InstallAction, ProviderSpec
+from .capability.gdn_megagdn import MEGAGDN_STAGED
+from .capability.linear_gemm import DEEPGEMM_DENSE_DECODE
 
 MAMBA2_STATE = ProviderSpec(
     capability=Capability.STATE_LINEAR,
@@ -69,7 +71,14 @@ NEMOTRON_MOE = ProviderSpec(
     evidence_level="device-c3",
 )
 
-CANDIDATES = (MAMBA2_STATE, NEMOTRON_MOE)
+CANDIDATES = (MAMBA2_STATE, NEMOTRON_MOE, DEEPGEMM_DENSE_DECODE, MEGAGDN_STAGED)
 PROVIDERS_BY_NAME = {provider.name: provider for provider in CANDIDATES}
 
-__all__ = ["MAMBA2_STATE", "NEMOTRON_MOE", "CANDIDATES", "PROVIDERS_BY_NAME"]
+__all__ = [
+    "MAMBA2_STATE",
+    "NEMOTRON_MOE",
+    "DEEPGEMM_DENSE_DECODE",
+    "MEGAGDN_STAGED",
+    "CANDIDATES",
+    "PROVIDERS_BY_NAME",
+]
